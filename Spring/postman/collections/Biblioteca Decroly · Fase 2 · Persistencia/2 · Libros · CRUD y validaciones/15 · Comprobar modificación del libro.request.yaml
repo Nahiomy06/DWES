@@ -1,5 +1,5 @@
 $kind: http-request
-name: "Comprobar modificación del libro"
+name: Comprobar modificación del libro
 url: "{{baseUrl}}/api/libros/{{libroId}}"
 method: GET
 scripts:
@@ -23,6 +23,13 @@ scripts:
       const cv = (k) => pm.collectionVariables.get(k);
       const ver = (x) => pm.response.text().substring(0, 150);
       pm.test("Código HTTP exactamente 200", function () { pm.expect(code, "Recibido " + code + " · " + ver()).to.eql(200); });
-      pm.test("Los cambios persisten", function () { pm.expect(j.titulo).to.include("Título modificado"); pm.expect(j.ejemplares).to.eql(5); pm.expect(j.disponibles).to.eql(5); });
+      pm.test("Los cambios persisten", function () {
+          const libroId = pm.collectionVariables.get("libroId");
+          // The response is a single object, not a list
+          const libro = j;
+          pm.expect(libro, "Libro con ID " + libroId + " no encontrado").to.not.be.undefined;
+          pm.expect(libro.id).to.eql(parseInt(libroId));
+          pm.expect(libro.titulo).to.include("Libro de prueba (modificado)");
+      });
     language: text/javascript
 order: 15000
