@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Consultar libro creado"
+url: "{{baseUrl}}/api/libros/{{libroId}}"
+method: GET
+scripts:
+  - type: beforeRequest
+    code: |-
+      const need = ["libroId"];
+      const falta = need.filter(function (k) { return !pm.collectionVariables.get(k); });
+      if (falta.length) {
+          console.warn("Petición omitida: faltan variables " + falta.join(", ") + " (falló una petición previa)");
+          pm.execution.skipRequest();
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const code = pm.response.code;
+      let j = null; try { j = pm.response.json(); } catch (e) { }
+      const lista = (x) => Array.isArray(x) ? x : ((x && (x.contenido || x.content)) || []);
+      const d2 = (n) => String(n).padStart(2, "0");
+      const fmt = (dt) => dt.getFullYear() + "-" + d2(dt.getMonth() + 1) + "-" + d2(dt.getDate());
+      const hoy = fmt(new Date());
+      const cv = (k) => pm.collectionVariables.get(k);
+      const ver = (x) => pm.response.text().substring(0, 150);
+      pm.test("Código HTTP exactamente 200", function () { pm.expect(code, "Recibido " + code + " · " + ver()).to.eql(200); });
+      pm.test("Coincide con lo creado", function () { pm.expect(String(j.id)).to.eql(cv("libroId")); pm.expect(j.isbn).to.eql(cv("isbnA")); });
+    language: text/javascript
+order: 3000

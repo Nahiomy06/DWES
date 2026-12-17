@@ -1,6 +1,9 @@
 $kind: http-request
-url: "{{baseUrl}}/api/libros"
+url: "{{baseUrl}}/api/libros?pagina=0&tamano=5"
 method: GET
+queryParams:
+  pagina: "0"
+  tamano: "5"
 scripts:
   - type: afterResponse
     code: |-

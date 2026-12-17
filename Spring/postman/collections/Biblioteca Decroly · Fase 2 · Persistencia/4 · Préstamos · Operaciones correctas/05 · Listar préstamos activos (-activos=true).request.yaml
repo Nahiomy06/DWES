@@ -1,0 +1,26 @@
+$kind: http-request
+name: "Listar préstamos activos (?activos=true)"
+url: "{{baseUrl}}/api/prestamos?activos=true"
+method: GET
+queryParams:
+  - key: "activos"
+    value: "true"
+scripts:
+  - type: afterResponse
+    code: |-
+      const code = pm.response.code;
+      let j = null; try { j = pm.response.json(); } catch (e) { }
+      const lista = (x) => Array.isArray(x) ? x : ((x && (x.contenido || x.content)) || []);
+      const d2 = (n) => String(n).padStart(2, "0");
+      const fmt = (dt) => dt.getFullYear() + "-" + d2(dt.getMonth() + 1) + "-" + d2(dt.getDate());
+      const hoy = fmt(new Date());
+      const cv = (k) => pm.collectionVariables.get(k);
+      const ver = (x) => pm.response.text().substring(0, 150);
+      pm.test("Código HTTP exactamente 200", function () { pm.expect(code, "Recibido " + code + " · " + ver()).to.eql(200); });
+      pm.test("El préstamo creado está activo y ninguno tiene fechaDevolucion", function () {
+          const l = lista(j);
+          pm.expect(l.map(p => String(p.id))).to.include(cv("prestamoId"));
+          l.forEach(function (p) { pm.expect(p.fechaDevolucion || null, "préstamo " + p.id + " ya devuelto").to.be.null; });
+      });
+    language: text/javascript
+order: 5000

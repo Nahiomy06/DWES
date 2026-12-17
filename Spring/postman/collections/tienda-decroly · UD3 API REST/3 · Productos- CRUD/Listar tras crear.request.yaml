@@ -1,6 +1,9 @@
 $kind: http-request
-url: "{{baseUrl}}/api/productos"
+url: "{{baseUrl}}/api/productos/buscar?precioMaximo=1&texto=alf/}/api/productos/stock-bajo?limite=10"
 method: GET
+queryParams:
+  precioMaximo: "1"
+  texto: alf/}/api/productos/stock-bajo?limite=10
 scripts:
   - type: afterResponse
     code: |-

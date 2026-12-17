@@ -9,7 +9,7 @@ body:
     {
       "isbn": "{{isbn1}}",
       "titulo": "Libro de prueba",
-      "autor": "{{autor}}",
+      "autor": "aasd",
       "anioPublicacion": 1959,
       "ejemplares": 3,
       "categoriaId": {{idCategoria}}

@@ -1,0 +1,50 @@
+$kind: http-request
+name: "Crear préstamo válido"
+url: "{{baseUrl}}/api/prestamos"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "libroId": {{libroId2}},
+      "nombreSocio": "Socio Uno {{sufijo}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const need = ["libroId2"];
+      const falta = need.filter(function (k) { return !pm.collectionVariables.get(k); });
+      if (falta.length) {
+          console.warn("Petición omitida: faltan variables " + falta.join(", ") + " (falló una petición previa)");
+          pm.execution.skipRequest();
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const code = pm.response.code;
+      let j = null; try { j = pm.response.json(); } catch (e) { }
+      const lista = (x) => Array.isArray(x) ? x : ((x && (x.contenido || x.content)) || []);
+      const d2 = (n) => String(n).padStart(2, "0");
+      const fmt = (dt) => dt.getFullYear() + "-" + d2(dt.getMonth() + 1) + "-" + d2(dt.getDate());
+      const hoy = fmt(new Date());
+      const cv = (k) => pm.collectionVariables.get(k);
+      const ver = (x) => pm.response.text().substring(0, 150);
+      pm.test("Código HTTP exactamente 201", function () { pm.expect(code, "Recibido " + code + " · " + ver()).to.eql(201); });
+      pm.test("La respuesta es JSON", function () { pm.expect(pm.response.headers.get("Content-Type") || "").to.include("json"); });
+      pm.test("Devuelve un id válido", function () { pm.expect(j && j.id, "id").to.exist; pm.expect(Number(j.id)).to.be.above(0); });
+      if (code >= 200 && code < 300 && j && j.id) { pm.collectionVariables.set("prestamoId", String(j.id)); } else { pm.collectionVariables.set("prestamoId", ""); }
+      pm.test("Datos del préstamo", function () {
+          pm.expect(j.nombreSocio).to.include("Socio Uno");
+          pm.expect(String(j.libroId !== undefined ? j.libroId : (j.libro && j.libro.id))).to.eql(cv("libroId2"));
+      });
+      pm.test("Fecha de devolución prevista = hoy + diasPrestamo (si el campo existe)", function () {
+          const k = Object.keys(j).find(x => /prevista|vencimiento|limite/i.test(x));
+          pm.expect(k, "campo de fecha prevista en la respuesta").to.exist;
+          const dias = Number(cv("diasPrestamo") || 15);
+          const e = new Date(); e.setDate(e.getDate() + dias);
+          pm.expect(String(j[k]).substring(0, 10)).to.eql(fmt(e));
+      });
+    language: text/javascript
+order: 2000

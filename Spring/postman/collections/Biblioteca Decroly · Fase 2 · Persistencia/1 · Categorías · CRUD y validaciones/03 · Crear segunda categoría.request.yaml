@@ -1,0 +1,29 @@
+$kind: http-request
+name: "Crear segunda categoría"
+url: "{{baseUrl}}/api/categorias"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nombre": "{{nombreCatB}}",
+      "descripcion": "Creada por la batería de pruebas"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const code = pm.response.code;
+      let j = null; try { j = pm.response.json(); } catch (e) { }
+      const lista = (x) => Array.isArray(x) ? x : ((x && (x.contenido || x.content)) || []);
+      const d2 = (n) => String(n).padStart(2, "0");
+      const fmt = (dt) => dt.getFullYear() + "-" + d2(dt.getMonth() + 1) + "-" + d2(dt.getDate());
+      const hoy = fmt(new Date());
+      const cv = (k) => pm.collectionVariables.get(k);
+      const ver = (x) => pm.response.text().substring(0, 150);
+      pm.test("Código HTTP 200 o 201", function () { pm.expect(code, "Recibido " + code + " · " + ver()).to.be.oneOf([200,201]); });
+      pm.test("Devuelve un id válido", function () { pm.expect(j && j.id, "id").to.exist; pm.expect(Number(j.id)).to.be.above(0); });
+      if (code >= 200 && code < 300 && j && j.id) { pm.collectionVariables.set("categoriaId2", String(j.id)); } else { pm.collectionVariables.set("categoriaId2", ""); }
+    language: text/javascript
+order: 3000

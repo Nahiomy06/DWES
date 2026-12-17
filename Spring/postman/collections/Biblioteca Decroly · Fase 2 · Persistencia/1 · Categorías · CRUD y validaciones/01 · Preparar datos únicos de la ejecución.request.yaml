@@ -1,0 +1,32 @@
+$kind: http-request
+name: "Preparar datos únicos de la ejecución"
+url: "{{baseUrl}}/api/categorias"
+method: GET
+scripts:
+  - type: beforeRequest
+    code: |-
+      const n = Date.now();
+      const isbn = (k) => "978" + String(n % 1e9).padStart(9, "0") + k;
+      const cvs = pm.collectionVariables;
+      cvs.set("sufijo", String(n).slice(-7));
+      ["A", "B", "C", "D", "E", "F"].forEach((l, i) => cvs.set("isbn" + l, isbn(i)));
+      cvs.set("nombreCatA", "CatA-" + String(n).slice(-7));
+      cvs.set("nombreCatB", "CatB-" + String(n).slice(-7));
+      cvs.set("nombreCatDel", "CatDel-" + String(n).slice(-7));
+      ["categoriaId", "categoriaId2", "categoriaIdDel", "libroId", "libroId2", "libroIdTmp", "libroIdLleno", "libroIdMax", "prestamoId", "prestamoIdLleno", "prestamoIdMax1", "prestamoIdMax2", "prestamoIdMax3", "disponiblesAntes"].forEach(k => cvs.set(k, ""));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const code = pm.response.code;
+      let j = null; try { j = pm.response.json(); } catch (e) { }
+      const lista = (x) => Array.isArray(x) ? x : ((x && (x.contenido || x.content)) || []);
+      const d2 = (n) => String(n).padStart(2, "0");
+      const fmt = (dt) => dt.getFullYear() + "-" + d2(dt.getMonth() + 1) + "-" + d2(dt.getDate());
+      const hoy = fmt(new Date());
+      const cv = (k) => pm.collectionVariables.get(k);
+      const ver = (x) => pm.response.text().substring(0, 150);
+      pm.test("Código HTTP exactamente 200", function () { pm.expect(code, "Recibido " + code + " · " + ver()).to.eql(200); });
+      pm.test("La respuesta es JSON", function () { pm.expect(pm.response.headers.get("Content-Type") || "").to.include("json"); });
+      pm.test("La respuesta es una lista de categorías", function () { pm.expect(Array.isArray(j) || Array.isArray(j && j.contenido)).to.be.true; });
+    language: text/javascript
+order: 1000
