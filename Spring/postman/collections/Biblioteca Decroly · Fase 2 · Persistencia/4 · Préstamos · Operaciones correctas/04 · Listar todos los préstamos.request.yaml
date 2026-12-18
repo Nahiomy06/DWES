@@ -1,5 +1,5 @@
 $kind: http-request
-name: "Listar todos los préstamos"
+name: Listar todos los préstamos
 url: "{{baseUrl}}/api/prestamos"
 method: GET
 scripts:

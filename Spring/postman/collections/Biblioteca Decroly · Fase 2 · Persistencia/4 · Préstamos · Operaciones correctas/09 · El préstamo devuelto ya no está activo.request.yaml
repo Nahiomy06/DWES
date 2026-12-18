@@ -1,10 +1,12 @@
 $kind: http-request
-name: "El préstamo devuelto ya no está activo"
+name: El préstamo devuelto ya no está activo
 url: "{{baseUrl}}/api/prestamos?activos=true"
 method: GET
 queryParams:
-  - key: "activos"
+  - key: activos
     value: "true"
+    disabled: false
+    description: ""
 scripts:
   - type: afterResponse
     code: |-
